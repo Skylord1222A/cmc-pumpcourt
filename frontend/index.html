@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PumpCourt — The verdict that proves itself</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>PumpCourt</h1>
+  <p class="tagline">The verdict that proves itself.</p>
+  <p class="sub">Live CoinMarketCap data, judged by Gemini on six criteria — and the same judge replayed over historical pump events, so you can see whether its verdicts were right. A data-consistency check, not financial advice.</p>
+
+  <h2>Live check</h2>
+  <form id="check-form">
+    <label for="symbol">Token symbol</label>
+    <input id="symbol" value="BTC" maxlength="10" autocomplete="off" spellcheck="false">
+    <button type="submit">Check it</button>
+    <label class="mock"><input type="checkbox" id="mock" checked> Use mock data (no API key needed)</label>
+  </form>
+  <p class="hint">Untick "mock data" to use your live CMC key — set <code>CMC_API_KEY</code> on the server first. Keys never reach this page.</p>
+
+  <div id="error" class="error" hidden></div>
+
+  <section id="result" hidden>
+    <div id="badge" class="badge">—</div>
+    <p id="verdict-line"></p>
+    <p id="note" class="note" hidden></p>
+    <table id="numbers">
+      <tr><th>Price (USD)</th><td id="price">—</td></tr>
+      <tr><th>24h change</th><td id="p24">—</td></tr>
+      <tr><th>7d change</th><td id="p7">—</td></tr>
+      <tr><th>Volume 24h (USD)</th><td id="vol">—</td></tr>
+      <tr><th>Volume change 24h</th><td id="volchg">—</td></tr>
+      <tr><th>Market cap (USD)</th><td id="mcap">—</td></tr>
+      <tr><th>CMC rank</th><td id="rank">—</td></tr>
+      <tr><th>Data source</th><td id="source">—</td></tr>
+      <tr><th>Last updated</th><td id="updated">—</td></tr>
+    </table>
+    <h2>Judge's criteria (<span id="total">—</span>/12)</h2>
+    <ul id="criteria"></ul>
+    <p class="judge-line" id="judge-line"></p>
+    <h3>API evidence</h3>
+    <p id="evidence" class="evidence">No live API call for this check (mock data).</p>
+  </section>
+
+  <section id="regime">
+    <h2>Market regime</h2>
+    <p id="regime-line">Loading…</p>
+  </section>
+
+  <section id="backtest">
+    <h2>Backtest — did the judge get it right?</h2>
+    <p class="sub">Same judge, same prompt, same six criteria, replayed over historical pump events. The judge saw only data up to the event date; the outcome is the price 7 days later. UNCLEAR is an abstention — never counted right or wrong.</p>
+    <p id="backtest-loading">Loading backtest…</p>
+    <div id="backtest-det" hidden>
+      <h3>Deterministic backtest (mock events)</h3>
+      <p id="det-summary"></p>
+      <table id="det-table">
+        <thead><tr><th>Date</th><th>Token</th><th>Verdict</th><th>Outcome (7d)</th><th>Result</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="det-limits" class="note"></p>
+    </div>
+    <div id="backtest-gem" hidden>
+      <h3>Gemini backtest (mock events)</h3>
+      <p id="gem-summary"></p>
+      <table id="gem-table">
+        <thead><tr><th>Date</th><th>Token</th><th>Verdict</th><th>Outcome (7d)</th><th>Result</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="gem-limits" class="note"></p>
+    </div>
+    <p id="backtest-gem-note" class="note" hidden></p>
+  </section>
+
+  <footer>
+    <p>Built for Build with CMC R2 — AI Agents and Automation track. Data: CoinMarketCap API. Judge: Gemini (gemini-3.5-flash-lite), off-chain. <strong>Not financial advice.</strong> Backtest events are mock demo data — small-n, not a real-market accuracy claim.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

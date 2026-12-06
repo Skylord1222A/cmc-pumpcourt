@@ -1,0 +1,147 @@
+"""PumpCourt web server — Python standard library only, no dependencies.
+
+Run:  python3 app.py            (serves http://localhost:8000)
+Env:   CMC_API_KEY, GEMINI_API_KEY (optional; without them use ?mock=1)
+       PORT (default 8000)
+
+Endpoints:
+  GET /                        -> frontend/index.html
+  GET /app.js, /style.css      -> static frontend files
+  GET /api/health              -> {"status": "ok", "cmc_key_set": bool, "gemini_key_set": bool}
+  GET /api/check?symbol=BTC    -> live CMC quote + judge verdict + evidence log entry
+  GET /api/check?symbol=BTC&mock=1        -> mock CMC data + deterministic judge
+  GET /api/check?symbol=BTC&judge=mock    -> live CMC data + deterministic judge
+  GET /api/backtest            -> deterministic backtest (mock events, n=20)
+                                 + cached Gemini backtest if one has been run
+  GET /api/regime              -> global metrics + Fear & Greed (live, or mock)
+  GET /api/evidence            -> evidence log of live CMC calls this process
+
+No API key is ever sent to the browser. The frontend only ever sees
+numbers, verdicts and evidence metadata.
+"""
+import json
+import os
+import urllib.parse
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+from backtest import load_gemini_cache, run_deterministic_backtest
+from cmc import CMCError, EVIDENCE_LOG, fetch_quote, fetch_regime, mock_quote
+from judge import judge
+
+FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
+GEMINI_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "backtest_gemini.json")
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=FRONTEND_DIR, **kwargs)
+
+    def log_message(self, *args):  # keep the console quiet
+        pass
+
+    def _send_json(self, payload, status=200):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/health":
+            self._send_json({
+                "status": "ok",
+                "cmc_key_set": bool(os.environ.get("CMC_API_KEY")),
+                "gemini_key_set": bool(os.environ.get("GEMINI_API_KEY")),
+            })
+            return
+        if parsed.path == "/api/check":
+            self._handle_check(parsed)
+            return
+        if parsed.path == "/api/backtest":
+            gemini = load_gemini_cache(GEMINI_CACHE)
+            self._send_json({
+                "deterministic": run_deterministic_backtest(),
+                "gemini": gemini,
+                "gemini_note": ("Gemini backtest not run yet — run "
+                                "`python3 scripts/run_backtest.py --gemini` with "
+                                "GEMINI_API_KEY set. No Gemini result is claimed until then.")
+                if gemini is None else None,
+            })
+            return
+        if parsed.path == "/api/regime":
+            self._handle_regime(parsed)
+            return
+        if parsed.path == "/api/evidence":
+            self._send_json({"calls": EVIDENCE_LOG})
+            return
+        if parsed.path == "/":
+            self.path = "/index.html"
+        super().do_GET()
+
+    def _handle_regime(self, parsed):
+        params = urllib.parse.parse_qs(parsed.query)
+        if params.get("mock", ["0"])[0] == "1" or not os.environ.get("CMC_API_KEY"):
+            self._send_json({
+                "btc_dominance": 58.4, "total_market_cap_usd": 3_400_000_000_000.0,
+                "fear_and_greed": 62, "fear_and_greed_label": "Greed",
+                "source": "mock",
+            })
+            return
+        try:
+            self._send_json(fetch_regime())
+        except CMCError as exc:
+            self._send_json({"error": str(exc)}, status=502)
+
+    def _handle_check(self, parsed):
+        params = urllib.parse.parse_qs(parsed.query)
+        symbol = (params.get("symbol", ["BTC"])[0] or "BTC").strip().upper()
+        use_mock = params.get("mock", ["0"])[0] == "1"
+        judge_mock = use_mock or params.get("judge", [""])[0] == "mock"
+        if not symbol.isalnum() or len(symbol) > 10:
+            self._send_json({"error": "Symbol must be 1-10 alphanumeric characters (e.g. BTC)."}, status=400)
+            return
+        before = len(EVIDENCE_LOG)
+        try:
+            data = mock_quote(symbol) if use_mock else fetch_quote(symbol)
+        except CMCError as exc:
+            self._send_json({"error": str(exc)}, status=502)
+            return
+        result = judge(data, use_mock=judge_mock)
+        self._send_json({
+            "symbol": data["symbol"],
+            "name": data["name"],
+            "cmc_rank": data.get("cmc_rank"),
+            "price": data["price"],
+            "percent_change_24h": data["percent_change_24h"],
+            "percent_change_7d": data["percent_change_7d"],
+            "volume_24h": data["volume_24h"],
+            "volume_change_24h": data["volume_change_24h"],
+            "market_cap": data["market_cap"],
+            "circulating_supply": data.get("circulating_supply"),
+            "last_updated": data.get("last_updated"),
+            "source": data["source"],  # "cmc" or "mock"
+            "verdict": result["verdict"],
+            "confidence": result["confidence"],
+            "total": result["total"],
+            "max_total": result["max_total"],
+            "criteria": result["criteria"],
+            "judge": result["judge"],  # "gemini" or "deterministic"
+            "model": result.get("model"),
+            "note": result.get("note"),
+            "evidence": EVIDENCE_LOG[before:],  # the live CMC call(s) behind this check
+            "disclaimer": "Data-consistency check only — not financial advice.",
+        })
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "8000"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print(f"PumpCourt running at http://localhost:{port}  (Ctrl+C to stop)")
+    print(f"CMC key set: {bool(os.environ.get('CMC_API_KEY'))} | Gemini key set: {bool(os.environ.get('GEMINI_API_KEY'))}")
+    print("No keys? Open http://localhost:8000 and tick 'Use mock data'.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
