@@ -162,6 +162,16 @@ def fetch_quote(symbol, api_key=None):
     return parse_quote(payload, symbol)
 
 
+def _max_market_cap(entry):
+    best = 0.0
+    for quote_entry in entry.get("quotes") or []:
+        try:
+            best = max(best, float(quote_entry["quote"]["USD"].get("market_cap") or 0.0))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return best
+
+
 def parse_historical(payload, symbol):
     """Extract daily points from a /v3/cryptocurrency/quotes/historical response.
 
@@ -170,22 +180,41 @@ def parse_historical(payload, symbol):
     if the shape is unusable or no points are present.
     """
     try:
-        quotes = payload["data"]["quotes"]
+        data = payload["data"]
     except (KeyError, TypeError) as exc:
         raise CMCError(f"CMC historical response has no quotes for {symbol.upper()}") from exc
+    # v1 returns {"quotes": [...]}; v3 with symbol= returns {"<SYMBOL>": [<entry>]}
+    # and v3 with id= returns {"<id>": <entry>}, where an entry holds "quotes".
+    entries = []
+    if isinstance(data, dict) and isinstance(data.get("quotes"), list):
+        entries = [data]
+    elif isinstance(data, dict):
+        for value in data.values():
+            if isinstance(value, list):
+                entries.extend(e for e in value if isinstance(e, dict))
+            elif isinstance(value, dict):
+                entries.append(value)
+        matching = [e for e in entries if str(e.get("symbol", "")).upper() == symbol.upper()]
+        if matching:
+            # symbol= is ambiguous (many tokens share a ticker, e.g. "BTC"),
+            # so keep the canonical asset: the one with the largest market cap.
+            entries = [max(matching, key=_max_market_cap)]
+    elif isinstance(data, list):
+        entries = [e for e in data if isinstance(e, dict)]
     points = []
-    for entry in quotes:
-        try:
-            q = entry["quote"]["USD"]
-            points.append({
-                "timestamp": entry["timestamp"],
-                "price": float(q["price"]),
-                "volume_24h": float(q["volume_24h"]),
-                "market_cap": float(q["market_cap"]),
-                "percent_change_24h": float(q.get("percent_change_24h") or 0.0),
-            })
-        except (KeyError, TypeError, ValueError):
-            continue
+    for entry in entries:
+        for quote_entry in entry.get("quotes") or []:
+            try:
+                q = quote_entry["quote"]["USD"]
+                points.append({
+                    "timestamp": quote_entry["timestamp"],
+                    "price": float(q["price"]),
+                    "volume_24h": float(q["volume_24h"]),
+                    "market_cap": float(q["market_cap"]),
+                    "percent_change_24h": float(q.get("percent_change_24h") or 0.0),
+                })
+            except (KeyError, TypeError, ValueError):
+                continue
     if not points:
         raise CMCError(f"CMC historical response has no usable points for {symbol.upper()}")
     points.sort(key=lambda p: p["timestamp"])

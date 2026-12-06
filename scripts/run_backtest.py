@@ -60,7 +60,11 @@ def main():
             print("Error: --live needs --date YYYY-MM-DD (at least 7 days in the past).")
             return 2
         symbol = args.live.upper()
-        points = fetch_historical(symbol, args.date, _plus_days(args.date, 8))
+        # CMC's daily series starts after time_start, so fetch 8 days earlier
+        # to include the event day and a point a week before it (7d momentum).
+        # The cutoff in backtest.snapshot_at still drops everything after the
+        # event date.
+        points = fetch_historical(symbol, _minus_days(args.date, 8), _plus_days(args.date, 8))
         snapshot, as_of, outcome_pct = build_event_from_history(symbol, symbol, points, args.date)
         result = judge(snapshot, as_of=as_of)
         outcome = outcome_label(outcome_pct)
@@ -87,6 +91,11 @@ def main():
 def _plus_days(date_str, days):
     from datetime import date, timedelta
     return (date.fromisoformat(date_str) + timedelta(days=days)).isoformat()
+
+
+def _minus_days(date_str, days):
+    from datetime import date, timedelta
+    return (date.fromisoformat(date_str) - timedelta(days=days)).isoformat()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,528 @@
+{
+  "judge": "gemini",
+  "source": "mock",
+  "n": 10,
+  "events": [
+    {
+      "symbol": "BTC",
+      "name": "Bitcoin",
+      "event_date": "2026-01-15",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 6.2,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h change of 4.1% and 7d change of 9.2% are positive, indicating agreement."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change of 32.0% confirms the positive 24h price move of 4.1%."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap of 1920000000000.0 and substantial 48200000000.0 volume show high scale."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h change of 4.1% falls within the 2-15% target range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "CMC last updated timestamp 2026-01-15T12:00:00.000Z represents a current quote."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change of 32.0% and price move of 4.1% avoid extreme parabolic spikes."
+        }
+      ]
+    },
+    {
+      "symbol": "ETH",
+      "name": "Ethereum",
+      "event_date": "2026-02-03",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 4.8,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h change of 5.6% and 7d change of 11.0% are positive, indicating agreement."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change of 41.0% confirms the positive price movement."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap of 376000000000.0 and high 24h volume demonstrate large scale."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 5.6% falls within the healthy 2-15% range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "The timestamp 2026-02-03T12:00:00.000Z reflects recent quote update data."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 5.6% is not parabolic and avoids extreme manipulation patterns."
+        }
+      ]
+    },
+    {
+      "symbol": "SOL",
+      "name": "Solana",
+      "event_date": "2026-03-10",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 9.1,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h change of 7.8% and 7d change of 14.5% are positive and agree."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change of 55.0% confirms the upward price move."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap of 95000000000.0 USD shows large scale with substantial volume."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 7.8% falls within the optimal 2-15% range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "The timestamp 2026-03-10T12:00:00.000Z indicates a recent quote."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "The 55.0% volume spike alongside a 7.8% move does not indicate extreme parabolic manipulation."
+        }
+      ]
+    },
+    {
+      "symbol": "LINK",
+      "name": "Chainlink",
+      "event_date": "2026-04-08",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 3.5,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h change 3.9% and 7d change 6.7% are positive, showing agreement."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change 28.0% aligns well with the positive price movement."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap of 12000000000.0 USD and strong volume reflect high scale."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 3.9% falls ideally within the 2-15% target range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "The timestamp 2026-04-08T12:00:00.000Z indicates a very recent quote."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change 28.0% and price move 3.9% show no signs of extreme manipulation."
+        }
+      ]
+    },
+    {
+      "symbol": "AVAX",
+      "name": "Avalanche",
+      "event_date": "2026-05-12",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 5.0,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h change 6.2% and 7d change 10.3% are positive and agree."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change 22.0% confirms the positive price movement."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap of 9000000000.0 and robust volume support strong liquidity."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 6.2% falls well within the healthy 2-15% range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "CMC last updated is 2026-05-12T12:00:00.000Z, indicating current data."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume spike of 22.0% and price move of 6.2% show no extreme parabolic manipulation."
+        }
+      ]
+    },
+    {
+      "symbol": "DOT",
+      "name": "Polkadot",
+      "event_date": "2026-06-02",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 2.4,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h change of 2.8 percent and 7d change of 5.1 percent are positive."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume 24h change is positive at 18.0 percent."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap is 8100000000.0 with healthy volume."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 2.8 percent falls within the 2 to 15 percent range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "The timestamp 2026-06-02T12:00:00.000Z is current."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change of 18.0 percent shows no extreme spikes."
+        }
+      ]
+    },
+    {
+      "symbol": "ADA",
+      "name": "Cardano",
+      "event_date": "2026-07-14",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 2.9,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h (4.4%) and 7d (7.9%) percent changes are positive, showing agreement."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change of 26.0% supports the positive 24h price move."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap of 28000000000.0 USD and strong volume reflect high liquidity."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 4.4% falls neatly within the 2-15% target range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "CMC last updated timestamp is 2026-07-14T12:00:00.000Z, indicating recent data."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change of 26.0% and a 4.4% move show no signs of extreme manipulation."
+        }
+      ]
+    },
+    {
+      "symbol": "LTC",
+      "name": "Litecoin",
+      "event_date": "2026-08-19",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 1.8,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h (+3.1%) and 7d (+4.6%) percent changes are positive, showing agreement."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume change of 35.0% confirms the positive price movement."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap of 7,500,000,000.0 USD and volume of 900,000,000.0 USD indicate a healthy ratio."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 3.1% falls well within the healthy 2-15% range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "The timestamp 2026-08-19T12:00:00.000Z reflects a recent quote."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "Percent change of 3.1% shows no signs of a parabolic move or extreme manipulation."
+        }
+      ]
+    },
+    {
+      "symbol": "ATOM",
+      "name": "Cosmos",
+      "event_date": "2026-09-05",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 4.2,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h change of 5.0% and 7d change of 8.8% are positive and agree."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume 24h change is 12.0%, confirming the upward price move."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap of 3900000000.0 and solid volume of 380000000.0 indicate high scale and liquidity."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 5.0% falls cleanly within the 2-15% high-volatility context range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "CMC last updated timestamp is 2026-09-05T12:00:00.000Z, representing a fresh quote."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "Percent change of 5.0% and volume metrics show no signs of extreme parabolic movement or manipulation."
+        }
+      ]
+    },
+    {
+      "symbol": "NEAR",
+      "name": "NEAR Protocol",
+      "event_date": "2026-10-07",
+      "verdict": "REAL",
+      "total": 12,
+      "confidence": 1.0,
+      "outcome": "held",
+      "outcome_7d_pct": 7.7,
+      "correct": true,
+      "judge": "gemini",
+      "criteria": [
+        {
+          "name": "momentum_consistency",
+          "score": 2,
+          "max": 2,
+          "reason": "Both 24h (+6.9%) and 7d (+12.1%) changes are positive, showing strong agreement."
+        },
+        {
+          "name": "volume_confirmation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume increased by 48.0% alongside the positive price move."
+        },
+        {
+          "name": "scale_liquidity",
+          "score": 2,
+          "max": 2,
+          "reason": "Market cap is 6000000000.0 with a solid 480000000.0 24h volume."
+        },
+        {
+          "name": "volatility_context",
+          "score": 2,
+          "max": 2,
+          "reason": "The 24h move of 6.9% falls squarely within the 2-15% healthy volatility range."
+        },
+        {
+          "name": "data_freshness",
+          "score": 2,
+          "max": 2,
+          "reason": "Timestamp is fresh and correctly formatted at 2026-10-07T12:00:00.000Z."
+        },
+        {
+          "name": "no_manipulation",
+          "score": 2,
+          "max": 2,
+          "reason": "Volume increase and 24h price change of 6.9% do not exhibit parabolic or manipulative signs."
+        }
+      ]
+    }
+  ],
+  "accuracy": {
+    "n": 10,
+    "held": 10,
+    "retraced": 0,
+    "decided": 10,
+    "abstentions": 0,
+    "correct": 10,
+    "wrong": 0,
+    "decided_accuracy": 1.0,
+    "overall_accuracy": 1.0,
+    "real_precision": 1.0,
+    "hype_accuracy": null,
+    "real_calls": 10,
+    "hype_calls": 0,
+    "baselines": {
+      "always_real": 1.0,
+      "always_hype": 0.0,
+      "random_expected": 0.5
+    }
+  },
+  "limits": "Small-n backtest (n=10). Mock event data, not real market history. Do not present this accuracy as a measured real-market result."
+}
