@@ -12,7 +12,10 @@ functions import the same handler code as the local server.
    `Skylord1222A/cmc-pumpcourt`. (If the repo is not listed, click
    "Adjust GitHub App Permissions" and grant access to it.)
 3. Leave the framework preset as **Other** and the build settings empty —
-   there is no build step. Root directory stays the repo root.
+   there is no build step. Root directory stays the repo root. `vercel.json`
+   pins `"framework": null` for the same reason: if Vercel detects a Python
+   framework preset, it routes every request into the root `app.py` entry
+   and `api/*.py` stop becoming separate functions (the site then 404s).
 4. Under **Environment Variables**, add both keys (Production and Preview):
    - `CMC_API_KEY` — your CoinMarketCap Pro (Basic) key
    - `GEMINI_API_KEY` — your Google AI Studio key
