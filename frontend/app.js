@@ -4,7 +4,21 @@ const mockBox = document.getElementById("mock");
 const errorBox = document.getElementById("error");
 const result = document.getElementById("result");
 
-const fmtUsd = (n) => n == null ? "—" : "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+function fmtUsd(n) {
+  if (n == null) return "—";
+  const v = Number(n);
+  if (!isFinite(v)) return "—";
+  if (v === 0) return "$0.00";
+  const abs = Math.abs(v);
+  if (abs >= 1) return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (abs >= 0.01) return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  if (abs >= 0.0001) return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+  // Below $0.0001: enough decimals for at least 4 significant figures, never rounds a nonzero price to $0.00.
+  const decimals = Math.min(100, Math.max(4, Math.ceil(-Math.log10(abs)) + 3));
+  let s = v.toFixed(decimals).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+  if (Number(s) === 0) s = v.toExponential(3);
+  return "$" + s;
+}
 const fmtPct = (n) => n == null ? "—" : (n >= 0 ? "+" : "") + Number(n).toFixed(2) + "%";
 const fmtAcc = (n) => n == null ? "—" : (n * 100).toFixed(1) + "%";
 
