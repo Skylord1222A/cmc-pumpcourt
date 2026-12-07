@@ -2,14 +2,7 @@
   "functions": {
     "api/*.py": {
       "maxDuration": 60,
-      "includeFiles": [
-        "app.py",
-        "cmc.py",
-        "judge.py",
-        "backtest.py",
-        "news.py",
-        "data/**"
-      ]
+      "includeFiles": "{app.py,cmc.py,judge.py,backtest.py,news.py,data/**}"
     }
   },
   "rewrites": [
