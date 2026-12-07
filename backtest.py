@@ -293,7 +293,7 @@ def run_backtest(events, judge_fn):
             "event_date": event["event_date"],
             "verdict": result["verdict"],
             "total": result["total"],
-            "confidence": result["confidence"],
+            "score_out_of_12": result["total"],
             "outcome": outcome,
             "outcome_7d_pct": event["outcome_7d_pct"],
             "correct": is_correct(result["verdict"], outcome),
@@ -341,7 +341,13 @@ def run_gemini_backtest(events=None, cache_path=None):
 def load_gemini_cache(cache_path):
     if cache_path and os.path.exists(cache_path):
         with open(cache_path) as fh:
-            return json.load(fh)
+            data = json.load(fh)
+        # Older caches carried a `confidence` field; total/12 is a score,
+        # never a probability, so drop it on the way out.
+        for event in data.get("events", []):
+            event.pop("confidence", None)
+            event.setdefault("score_out_of_12", event.get("total"))
+        return data
     return None
 
 

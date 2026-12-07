@@ -77,6 +77,38 @@ class TestLiveModeNoMock(unittest.TestCase):
         self.assertIn("regimeSeq", js)
         self.assertIn("backtestSeq", js)
 
+    def test_frontend_has_no_confidence_and_shows_direction(self):
+        status, js = self._get("/app.js")
+        self.assertEqual(status, 200)
+        self.assertNotIn("confidence", js)
+        self.assertIn("move — direction", js)
+
+    def test_news_hidden_in_mock_mode(self):
+        status, body = self._get("/api/news?symbol=BTC&name=Bitcoin&mock=1")
+        payload = json.loads(body)
+        self.assertEqual(status, 400)
+        self.assertIn("mock mode", payload["error"])
+        self.assertNotIn("headlines", payload)
+
+    def test_live_news_never_contains_mock_data(self):
+        import app as app_module
+        originals = (app_module.collect_news, app_module.rate_headlines)
+        app_module.collect_news = lambda *a, **k: {
+            "headlines": [], "note": "No recent news found for this token", "error": None}
+        app_module.rate_headlines = lambda *a, **k: (
+            None, "Gemini is not configured; headlines are unrated.")
+        try:
+            status, body = self._get("/api/news?symbol=BTC&name=Bitcoin")
+        finally:
+            app_module.collect_news, app_module.rate_headlines = originals
+        payload = json.loads(body)
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["headlines"], [])
+        self.assertEqual(payload["note"], "No recent news found for this token")
+        raw = json.dumps(payload).lower()
+        for marker in ("mock", "58.4", "0.889", "demo headline"):
+            self.assertNotIn(marker, raw)
+
     def test_mock_mode_still_serves_mock_tables(self):
         status, body = self._get("/api/backtest")
         payload = json.loads(body)

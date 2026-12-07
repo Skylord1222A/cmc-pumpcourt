@@ -7,14 +7,15 @@ judge can never see data dated after the event date.
 """
 import os
 import sys
+import tempfile
 import unittest
 from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from backtest import (MOCK_EVENTS, accuracy_table, build_event,
-                      build_event_from_history, is_correct, outcome_label,
-                      run_deterministic_backtest, snapshot_at)
+                      build_event_from_history, is_correct, load_gemini_cache,
+                      outcome_label, run_deterministic_backtest, snapshot_at)
 
 
 def points(*dates):
@@ -130,6 +131,21 @@ class TestDeterministicBacktest(unittest.TestCase):
 
     def test_mock_events_are_20(self):
         self.assertEqual(len(MOCK_EVENTS), 20)
+
+
+class TestGeminiCache(unittest.TestCase):
+    def test_legacy_confidence_is_stripped_on_load(self):
+        import json
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            json.dump({"events": [{"verdict": "REAL", "total": 10,
+                                   "confidence": 0.83}]}, fh)
+            path = fh.name
+        try:
+            loaded = load_gemini_cache(path)
+        finally:
+            os.unlink(path)
+        self.assertNotIn("confidence", loaded["events"][0])
+        self.assertEqual(loaded["events"][0]["score_out_of_12"], 10)
 
 
 if __name__ == "__main__":

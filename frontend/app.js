@@ -33,8 +33,11 @@ form.addEventListener("submit", async (e) => {
   const badge = document.getElementById("badge");
   badge.textContent = data.verdict;
   badge.className = "badge " + data.verdict.toLowerCase();
+  const direction = data.direction ||
+    (data.percent_change_7d > 0 ? "UP" : data.percent_change_7d < 0 ? "DOWN" : "FLAT");
   document.getElementById("verdict-line").textContent =
-    `${data.name} (${data.symbol}): ${data.verdict} — ${Math.round(data.confidence * 100)}% confidence, ${data.total}/12 on the six criteria.`;
+    `${data.name} (${data.symbol}): ${data.verdict} move — direction ${direction} — ` +
+    `${data.score_out_of_12 ?? data.total}/12 on the six criteria.`;
   const note = document.getElementById("note");
   if (data.note) { note.textContent = data.note; note.hidden = false; } else { note.hidden = true; }
 
@@ -68,7 +71,73 @@ form.addEventListener("submit", async (e) => {
     ev.textContent = "No live API call for this check (mock data).";
   }
   result.hidden = false;
+  loadNews(data);
 });
+
+const newsSection = document.getElementById("news");
+
+function hideNews() {
+  const status = document.getElementById("news-status");
+  newsSection.hidden = true;
+  document.getElementById("news-list").innerHTML = "";
+  status.hidden = true;
+  status.textContent = "";
+}
+
+async function loadNews(data) {
+  const list = document.getElementById("news-list");
+  const status = document.getElementById("news-status");
+  if (data.source !== "cmc") { hideNews(); return; }  // mock mode: no news at all
+  newsSection.hidden = false;
+  list.innerHTML = "";
+  status.hidden = false;
+  status.textContent = "Loading real headlines…";
+  try {
+    const resp = await fetch(`/api/news?symbol=${encodeURIComponent(data.symbol)}` +
+      `&name=${encodeURIComponent(data.name)}`);
+    const payload = await resp.json();
+    if (!resp.ok || payload.error) throw new Error(payload.error || `News request failed (${resp.status})`);
+    if (!payload.headlines.length) {
+      status.textContent = payload.note || "No recent news found for this token";
+      return;
+    }
+    status.hidden = true;
+    for (const h of payload.headlines) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = h.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = h.title;  // verbatim, never rewritten
+      const meta = document.createElement("span");
+      meta.className = "news-meta";
+      const date = h.published
+        ? new Date(h.published).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+        : "";
+      meta.textContent = h.source + (date ? " · " + date : "");
+      li.appendChild(a);
+      li.appendChild(meta);
+      if (h.rating) {
+        const rating = document.createElement("span");
+        rating.className = "news-rating " + h.rating.toLowerCase();
+        rating.textContent = "likely " + h.rating;
+        li.appendChild(rating);
+        const reason = document.createElement("span");
+        reason.className = "news-reason";
+        reason.textContent = h.rating_reason || "";
+        li.appendChild(reason);
+      }
+      list.appendChild(li);
+    }
+    if (payload.rating_note) {
+      status.hidden = false;
+      status.textContent = payload.rating_note;
+    }
+  } catch (err) {
+    status.hidden = false;
+    status.textContent = "News unavailable — live headlines could not be fetched.";
+  }
+}
 
 function renderBacktest(result, summaryId, tableId, limitsId, sectionId) {
   const acc = result.accuracy;
@@ -192,6 +261,7 @@ async function loadBacktest() {
 }
 
 mockBox.addEventListener("change", () => {
+  hideNews();  // stale live headlines or any mock state must not survive a toggle
   loadRegime();
   loadBacktest();
 });

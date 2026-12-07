@@ -14,6 +14,7 @@ Endpoints:
   GET /api/backtest            -> deterministic backtest (mock events, n=20)
                                  + cached Gemini backtest if one has been run
   GET /api/regime              -> global metrics + Fear & Greed (live, or mock)
+  GET /api/news?symbol=BTC&name=Bitcoin -> real RSS headlines (never mock data)
   GET /api/evidence            -> evidence log of live CMC calls this process
 
 No API key is ever sent to the browser. The frontend only ever sees
@@ -26,8 +27,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from backtest import (load_gemini_cache, load_live_backtests,
                       run_deterministic_backtest)
-from cmc import CMCError, EVIDENCE_LOG, fetch_quote, fetch_regime, mock_quote
+from cmc import (CMCError, EVIDENCE_LOG, fetch_quote, fetch_regime,
+                 fetch_symbol_names, mock_quote)
 from judge import judge
+from news import collect as collect_news, rate_headlines
 
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
 GEMINI_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "backtest_gemini.json")
@@ -87,6 +90,9 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/regime":
             self._handle_regime(parsed)
             return
+        if parsed.path == "/api/news":
+            self._handle_news(parsed)
+            return
         if parsed.path == "/api/evidence":
             self._send_json({"calls": EVIDENCE_LOG})
             return
@@ -114,6 +120,37 @@ class Handler(SimpleHTTPRequestHandler):
         except CMCError as exc:
             self._send_json({"error": f"Live regime unavailable — tick mock data to see demo "
                                       f"regime ({exc})"}, status=502)
+
+    def _handle_news(self, parsed):
+        params = urllib.parse.parse_qs(parsed.query)
+        if params.get("mock", ["0"])[0] == "1":
+            # The news section is hidden in mock mode; never serve demo headlines.
+            self._send_json({"error": "News is hidden in mock mode — untick mock data "
+                                      "to see real headlines."}, status=400)
+            return
+        symbol = (params.get("symbol", [""])[0] or "").strip().upper()
+        if not symbol.isalnum() or len(symbol) > 10:
+            self._send_json({"error": "Symbol must be 1-10 alphanumeric characters (e.g. BTC)."}, status=400)
+            return
+        name = (params.get("name", [""])[0] or "").strip()[:100]
+        alt_names = fetch_symbol_names(symbol)  # same-ticker impostors, best effort
+        collected = collect_news(symbol, name, alt_names=alt_names)
+        if collected.get("error"):
+            self._send_json({"error": collected["error"]}, status=502)
+            return
+        headlines = collected["headlines"]
+        ratings, rating_note = rate_headlines(headlines, symbol, name)
+        if ratings:
+            for headline, rating in zip(headlines, ratings):
+                headline["rating"] = rating["rating"]
+                headline["rating_reason"] = rating["reason"]
+        self._send_json({
+            "symbol": symbol,
+            "headlines": headlines,
+            "note": collected.get("note"),
+            "rating_note": rating_note,
+            "source": "rss",
+        })
 
     def _handle_check(self, parsed):
         params = urllib.parse.parse_qs(parsed.query)
@@ -144,7 +181,10 @@ class Handler(SimpleHTTPRequestHandler):
             "last_updated": data.get("last_updated"),
             "source": data["source"],  # "cmc" or "mock"
             "verdict": result["verdict"],
-            "confidence": result["confidence"],
+            # direction is the 7d sign: a -28% week is "DOWN", never a bare REAL
+            "direction": ("UP" if data["percent_change_7d"] > 0
+                          else "DOWN" if data["percent_change_7d"] < 0 else "FLAT"),
+            "score_out_of_12": result["total"],
             "total": result["total"],
             "max_total": result["max_total"],
             "criteria": result["criteria"],

@@ -15,7 +15,7 @@ def main():
         data = mock_quote(symbol)
         result = judge(data, use_mock=True)
         print(f"{data['name']} ({data['symbol']}): {result['verdict']} "
-              f"{result['total']}/12, confidence {result['confidence']:.2f} "
+              f"{result['score_out_of_12']}/12 "
               f"[source={data['source']}, judge={result['judge']}]")
         for criterion in result["criteria"]:
             print(f"  {criterion['name']}: {criterion['score']}/2 — {criterion['reason']}")

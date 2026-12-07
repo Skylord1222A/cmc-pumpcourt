@@ -14,7 +14,13 @@ Verdict thresholds (same for Gemini and deterministic scoring):
   total 6-8   -> UNCLEAR  (mixed signals, do not call it either way)
   total <= 5  -> HYPE     (move is not supported by the data)
 
-Confidence: REAL -> total/12; HYPE -> (12-total)/12; UNCLEAR -> 0.50.
+Hard gate (both judges): a 24h volume change above +300% can never be
+REAL. Extreme volume spikes are pump-like (see scripts/attack_corpus.py),
+so when not every criterion is a full 2, REAL is downgraded to UNCLEAR.
+
+There is no probability/confidence number: total/12 is a rule-based
+score, not a probability. The result carries `score_out_of_12` only.
+
 This is a judge of data consistency, NOT financial advice.
 
 Backtest freshness: the freshness criterion is scored against `as_of`
@@ -55,12 +61,21 @@ def verdict_for_total(total):
     return "HYPE"
 
 
-def confidence_for(total, verdict):
-    if verdict == "REAL":
-        return round(total / 12, 2)
-    if verdict == "HYPE":
-        return round((12 - total) / 12, 2)
-    return 0.50
+def finalize_verdict(scores, reasons, volume_change_24h):
+    """Thresholds plus the volume-spike gate, applied to both judges.
+
+    A volume change above +300% can never be REAL: extreme spikes are the
+    pump signature in the adversarial corpus. If any criterion is below a
+    full 2, the REAL verdict is downgraded to UNCLEAR (an abstention).
+    """
+    verdict = verdict_for_total(sum(scores.values()))
+    if verdict == "REAL" and volume_change_24h > 300 and any(s < 2 for s in scores.values()):
+        verdict = "UNCLEAR"
+        reasons["no_manipulation"] = (
+            reasons["no_manipulation"]
+            + " Volume spike above +300% blocks a REAL verdict (forced abstention)."
+        ).strip()
+    return verdict
 
 
 def _freshness_score(last_updated, as_of=None):
@@ -169,13 +184,13 @@ def score_deterministic(data, as_of=None):
         reasons["no_manipulation"] = f"Volume spike {vol_chg:+.1f}% with a {move:.2f}% move — looks pump-like."
 
     total = sum(scores.values())
-    verdict = verdict_for_total(total)
+    verdict = finalize_verdict(scores, reasons, vol_chg)
     return {
         "criteria": [{"name": name, "score": scores[name], "max": 2, "reason": reasons[name]} for name in CRITERIA],
         "total": total,
         "max_total": 12,
         "verdict": verdict,
-        "confidence": confidence_for(total, verdict),
+        "score_out_of_12": total,
         "judge": "deterministic",
         "model": None,
     }
@@ -238,15 +253,16 @@ def judge_with_gemini(data, api_key=None):
         if value not in (0, 1, 2):
             raise RuntimeError(f"Gemini returned an out-of-range score for {name}: {value}")
         scores[name] = value
+    reasons = {n: str(raw_reasons.get(n, "Gemini gave no reason for this criterion."))
+               for n in CRITERIA}
     total = sum(scores.values())
-    verdict = verdict_for_total(total)
+    verdict = finalize_verdict(scores, reasons, float(data.get("volume_change_24h") or 0.0))
     return {
-        "criteria": [{"name": n, "score": scores[n], "max": 2,
-                      "reason": str(raw_reasons.get(n, "Gemini gave no reason for this criterion."))} for n in CRITERIA],
+        "criteria": [{"name": n, "score": scores[n], "max": 2, "reason": reasons[n]} for n in CRITERIA],
         "total": total,
         "max_total": 12,
         "verdict": verdict,
-        "confidence": confidence_for(total, verdict),
+        "score_out_of_12": total,
         "judge": "gemini",
         "model": MODEL,
     }

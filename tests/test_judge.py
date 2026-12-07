@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from judge import CRITERIA, confidence_for, score_deterministic, verdict_for_total
+from judge import CRITERIA, score_deterministic, verdict_for_total
 
 
 def fresh_data(**overrides):
@@ -31,12 +31,24 @@ class TestVerdictThresholds(unittest.TestCase):
         self.assertEqual(verdict_for_total(5), "HYPE")
         self.assertEqual(verdict_for_total(0), "HYPE")
 
-    def test_confidence(self):
-        self.assertEqual(confidence_for(12, "REAL"), 1.0)
-        self.assertEqual(confidence_for(9, "REAL"), 0.75)
-        self.assertEqual(confidence_for(0, "HYPE"), 1.0)
-        self.assertEqual(confidence_for(5, "HYPE"), 0.58)
-        self.assertEqual(confidence_for(7, "UNCLEAR"), 0.50)
+    def test_score_is_not_a_probability(self):
+        result = score_deterministic(fresh_data())
+        self.assertEqual(result["score_out_of_12"], result["total"])
+        self.assertNotIn("confidence", result)
+
+
+class TestVolumeSpikeGate(unittest.TestCase):
+    def test_clean_momentum_with_850pct_volume_spike_is_not_real(self):
+        # Every other signal is strong; the 850% spike alone must block REAL.
+        result = score_deterministic(fresh_data(volume_change_24h=850.0))
+        self.assertEqual(result["total"], 10)
+        self.assertNotEqual(result["verdict"], "REAL")
+        self.assertIn(result["verdict"], ("UNCLEAR", "HYPE"))
+        self.assertIn("blocks a REAL verdict", result["criteria"][-1]["reason"])
+
+    def test_normal_volume_keeps_real(self):
+        result = score_deterministic(fresh_data())  # volume change +24.6%
+        self.assertEqual(result["verdict"], "REAL")
 
 
 class TestDeterministicScoring(unittest.TestCase):
@@ -44,7 +56,7 @@ class TestDeterministicScoring(unittest.TestCase):
         result = score_deterministic(fresh_data())
         self.assertEqual(result["total"], 12)
         self.assertEqual(result["verdict"], "REAL")
-        self.assertEqual(result["confidence"], 1.0)
+        self.assertEqual(result["score_out_of_12"], 12)
         self.assertEqual([c["name"] for c in result["criteria"]], CRITERIA)
 
     def test_pump_like_move_is_hype(self):

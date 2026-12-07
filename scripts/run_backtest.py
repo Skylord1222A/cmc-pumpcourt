@@ -80,7 +80,7 @@ def main():
             "event_date": args.date,
             "verdict": result["verdict"],
             "total": result["total"],
-            "confidence": result["confidence"],
+            "score_out_of_12": result["total"],
             "judge": result["judge"],
             "model": result.get("model"),
             "outcome": outcome,

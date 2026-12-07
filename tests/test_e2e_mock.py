@@ -61,7 +61,18 @@ class TestHttpApi(unittest.TestCase):
         self.assertEqual(payload["symbol"], "BTC")
         self.assertEqual(payload["source"], "mock")
         self.assertEqual(payload["verdict"], "REAL")
+        self.assertEqual(payload["direction"], "UP")
+        self.assertEqual(payload["score_out_of_12"], payload["total"])
+        self.assertNotIn("confidence", payload)
         self.assertEqual(len(payload["criteria"]), 6)
+
+    def test_mock_down_move_shows_direction(self):
+        status, body = self._get("/api/check?symbol=ETH&mock=1")
+        self.assertEqual(status, 200)
+        payload = json.loads(body)
+        self.assertLess(payload["percent_change_7d"], 0)
+        self.assertEqual(payload["direction"], "DOWN")
+        self.assertNotIn("confidence", payload)
 
     def test_check_bad_symbol_rejected(self):
         with self.assertRaises(Exception):

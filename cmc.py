@@ -163,6 +163,29 @@ def fetch_quote(symbol, api_key=None):
     return parse_quote(payload, symbol)
 
 
+_SYMBOL_NAMES_CACHE = {}
+
+
+def fetch_symbol_names(symbol, api_key=None):
+    """All asset names that share `symbol` from /v1/cryptocurrency/map.
+
+    Used to drop news headlines that are clearly about a different asset
+    with the same ticker. Cached per process; fails soft (returns []) so
+    news matching still works without a CMC key.
+    """
+    symbol = symbol.strip().upper()
+    if symbol in _SYMBOL_NAMES_CACHE:
+        return _SYMBOL_NAMES_CACHE[symbol]
+    try:
+        payload = _get(f"/v1/cryptocurrency/map?symbol={symbol}&limit=100", api_key)
+        names = [str(entry["name"]) for entry in payload.get("data") or []
+                 if isinstance(entry, dict) and entry.get("name")]
+    except CMCError:
+        return []
+    _SYMBOL_NAMES_CACHE[symbol] = names
+    return names
+
+
 def _max_market_cap(entry):
     best = 0.0
     for quote_entry in entry.get("quotes") or []:
