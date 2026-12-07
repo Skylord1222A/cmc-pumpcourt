@@ -34,6 +34,7 @@ form.addEventListener("submit", async (e) => {
   if (!symbol) return showError("Enter a token symbol, e.g. BTC.");
   errorBox.hidden = true;
   result.hidden = true;
+  hideNews();  // stale headlines never linger while the new check is in flight
   const url = `/api/check?symbol=${encodeURIComponent(symbol)}${mockBox.checked ? "&mock=1" : ""}`;
   let data;
   try {
@@ -97,8 +98,10 @@ form.addEventListener("submit", async (e) => {
 });
 
 const newsSection = document.getElementById("news");
+let newsSeq = 0;
 
 function hideNews() {
+  newsSeq++;  // invalidate any in-flight news fetch so it cannot repopulate the list
   const status = document.getElementById("news-status");
   newsSection.hidden = true;
   document.getElementById("news-list").innerHTML = "";
@@ -107,6 +110,7 @@ function hideNews() {
 }
 
 async function loadNews(data) {
+  const seq = ++newsSeq;
   const list = document.getElementById("news-list");
   const status = document.getElementById("news-status");
   if (data.source !== "cmc") { hideNews(); return; }  // mock mode: no news at all
@@ -120,6 +124,7 @@ async function loadNews(data) {
       `&p24=${encodeURIComponent(data.percent_change_24h ?? "")}` +
       `&p7=${encodeURIComponent(data.percent_change_7d ?? "")}`);
     const payload = await resp.json();
+    if (seq !== newsSeq) return;  // a newer check (or a mock toggle) has started
     if (!resp.ok || payload.error) throw new Error(payload.error || `News request failed (${resp.status})`);
     if (!payload.headlines.length) {
       status.textContent = payload.note || "No recent news found for this token";
@@ -161,6 +166,7 @@ async function loadNews(data) {
       status.textContent = payload.rating_note;
     }
   } catch (err) {
+    if (seq !== newsSeq) return;
     status.hidden = false;
     status.textContent = "News unavailable — live headlines could not be fetched.";
   }
