@@ -36,14 +36,13 @@
       with `python3 scripts/run_backtest.py --live <SYMBOL> --date <YYYY-MM-DD>`
       (7+ days ago) and `CMC_API_KEY` set, and quote the aggregate in the
       submission.
-- [ ] **Hugging Face Space (free, Docker)** — deploy the live app so judges
-      can use it without running it locally: follow [HF_SPACES.md](HF_SPACES.md)
-      (free account → New Space, SDK Docker, Blank template; push this repo
-      to the Space git remote `huggingface.co/spaces/<username>/<space-name>`;
-      then add `CMC_API_KEY` and `GEMINI_API_KEY` as Space **secrets** in
-      Settings → Variables and secrets). The Space URL goes in the DoraHacks
-      form. Free Spaces sleep when idle — the first load takes ~30–60 s to
-      wake.
+- [x] **Deployed app (Vercel, free Hobby plan)** — live at
+      <https://cmc-pumpcourt.vercel.app>, auto-deployed from `main`
+      (deploy notes in [VERCEL.md](VERCEL.md); keys are Vercel environment
+      variables, never in the repo). Verified live on 2026-12-08: static
+      page, live BTC check judged by Gemini, live regime, news and the
+      n=13 live backtest evidence all working. This URL goes in the
+      DoraHacks form.
 - [ ] **DoraHacks submission** — register on the page above, submit the repo
       link + demo video link + CMC API key in the form.
 - [ ] **X post (required)** — post with a link to your DoraHacks submission
