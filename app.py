@@ -229,7 +229,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print(f"PumpCourt running at http://localhost:{port}  (Ctrl+C to stop)")
     print(f"CMC key set: {bool(os.environ.get('CMC_API_KEY'))} | Gemini key set: {bool(os.environ.get('GEMINI_API_KEY'))}")
     print("No keys? Open http://localhost:8000 and tick 'Use mock data'.")

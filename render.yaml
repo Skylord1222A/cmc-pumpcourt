@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: pumpcourt
+    runtime: python
+    plan: free
+    buildCommand: "python -m compileall -q ."
+    startCommand: "python app.py"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: CMC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
