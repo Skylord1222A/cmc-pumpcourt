@@ -30,9 +30,12 @@ CoinMarketCap API** quote (`/v2/cryptocurrency/quotes/latest`) — price,
 | 6 | No-manipulation signals | No extreme volume spike or parabolic move |
 
 **Verdict:** ≥9/12 → **REAL** · 6–8/12 → **UNCLEAR** · ≤5/12 → **HYPE**.
-Confidence is derived from the total (REAL: total/12; HYPE: (12−total)/12;
-UNCLEAR: 0.50). This is a data-consistency check, **not financial advice**,
-and the Gemini judge runs off-chain — it never moves money.
+The verdict line is plain English and always states the score and the 7-day
+direction — e.g. "Genuine rise — 11/12", "Hype collapse — 4/12", "Unclear —
+not enough evidence to call it — 7/12" — plus a one-line explainer. There is
+no percentage confidence: the x/12 total is a score on the six criteria, not
+a probability. This is a data-consistency check, **not financial advice**, and
+the Gemini judge runs off-chain — it never moves money.
 
 **Backtest (the differentiator).** The *same* judge, same prompt, same six
 criteria, replayed over historical pump events using
@@ -94,6 +97,13 @@ Without either key, the app still runs — use mock mode. Without a Gemini key,
 the deterministic scorer (same rules, same thresholds) is used and the result
 is labelled "deterministic", never as Gemini.
 
+## Deploy
+
+`render.yaml` (Render blueprint) and `Procfile` (Railway) are included; a
+`Dockerfile` covers container hosts. The server binds `0.0.0.0` and honours
+`$PORT`, with `/api/health` as the health check. Set `CMC_API_KEY` and
+`GEMINI_API_KEY` in the host's environment/secret store — never in the repo.
+
 ## Tests and measured results
 
 ```bash
@@ -116,8 +126,9 @@ backtest needs `--live` runs against CMC historical data (see
   the Gemini backtest is n=10. That is weak evidence, not a proof — the
   small-n limit is stated on screen, in the API response and here. Do not
   present these numbers as real-market accuracy.
-- **Mock events are not real history.** Until `--live` runs are done
-  against CMC historical data, no real-market accuracy is claimed anywhere.
+- **Mock events are not real history.** The demo tables are mock fixtures;
+  real-market accuracy appears only in the separate live backtest table
+  (currently n=13 — small-n evidence, not a proof).
 - **Gemini is an off-chain judge, not financial advice.** It scores data
   consistency; it cannot know about news, unlocks, or off-exchange activity.
 - **CMC Basic (free) plan rate limits apply** — the free tier allows a limited
@@ -129,8 +140,9 @@ backtest needs `--live` runs against CMC historical data (see
 - **Data freshness depends on CMC.** A stale quote scores low on criterion 5
   instead of being silently trusted.
 - **Volume/market-cap is a liquidity proxy, not real order-book depth.**
-- Mock results are mock. No live Gemini or live CMC result is claimed anywhere
-  in this repo until a real run is done with keys set.
+- Mock results are mock. Live results come only from real CMC and Gemini runs
+  and are labelled as such; the live backtest cache holds n=13 Gemini-judged
+  real-market events, kept separate from the mock fixtures.
 - AI-generated code: this project was built with AI assistance (Muse) and
   reviewed/adapted by the author, as the CMC rules require disclosing.
 
