@@ -8,10 +8,10 @@
 
 ## Checklist
 
-- [ ] **GitHub repo (public)** — create the empty repo yourself in the GitHub
-      web UI (the GitHub App cannot create repos), then push this folder.
-      Suggested name: `cmc-pumpcourt`.
-- [ ] **README** — done in this repo. Problem, how it works, endpoints named
+- [x] **GitHub repo (public)** — https://github.com/Skylord1222A/cmc-pumpcourt,
+      pushed to `main` (the repo was created in the GitHub web UI and this
+      folder pushed to it).
+- [x] **README** — done in this repo. Problem, how it works, endpoints named
       explicitly, setup, honest limits.
 - [ ] **Demo video** — record from [DEMO.md](DEMO.md) (2 minutes). Upload to
       YouTube (unlisted is fine) and keep the link.
@@ -34,6 +34,14 @@
       (any date 7+ days ago) with `CMC_API_KEY` set, and quote that real
       result in the submission — it is the only real-market evidence in the
       repo until more live events are run.
+- [ ] **Hugging Face Space (free, Docker)** — deploy the live app so judges
+      can use it without running it locally: follow [HF_SPACES.md](HF_SPACES.md)
+      (free account → New Space, SDK Docker, Blank template; push this repo
+      to the Space git remote `huggingface.co/spaces/<username>/<space-name>`;
+      then add `CMC_API_KEY` and `GEMINI_API_KEY` as Space **secrets** in
+      Settings → Variables and secrets). The Space URL goes in the DoraHacks
+      form. Free Spaces sleep when idle — the first load takes ~30–60 s to
+      wake.
 - [ ] **DoraHacks submission** — register on the page above, submit the repo
       link + demo video link + CMC API key in the form.
 - [ ] **X post (required)** — post with a link to your DoraHacks submission
