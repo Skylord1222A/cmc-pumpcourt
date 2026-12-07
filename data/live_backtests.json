@@ -1,5 +1,47 @@
 [
   {
+    "symbol": "SUNDOG",
+    "event_date": "2026-05-10",
+    "verdict": "HYPE",
+    "total": 5,
+    "score_out_of_12": 5,
+    "judge": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "retraced",
+    "outcome_7d_pct": -26.179,
+    "correct": true,
+    "snapshot_last_updated": "2026-05-10T00:00:00.000Z",
+    "source": "cmc"
+  },
+  {
+    "symbol": "HIPPO",
+    "event_date": "2026-05-11",
+    "verdict": "HYPE",
+    "total": 5,
+    "score_out_of_12": 5,
+    "judge": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "retraced",
+    "outcome_7d_pct": -30.707,
+    "correct": true,
+    "snapshot_last_updated": "2026-05-11T00:00:00.000Z",
+    "source": "cmc"
+  },
+  {
+    "symbol": "MEME",
+    "event_date": "2026-09-07",
+    "verdict": "HYPE",
+    "total": 4,
+    "score_out_of_12": 4,
+    "judge": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "retraced",
+    "outcome_7d_pct": -50.827,
+    "correct": true,
+    "snapshot_last_updated": "2026-09-07T00:00:00.000Z",
+    "source": "cmc"
+  },
+  {
     "symbol": "PEPE",
     "event_date": "2026-09-20",
     "verdict": "REAL",

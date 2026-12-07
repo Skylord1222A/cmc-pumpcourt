@@ -62,6 +62,9 @@ class TestHttpApi(unittest.TestCase):
         self.assertEqual(payload["source"], "mock")
         self.assertEqual(payload["verdict"], "REAL")
         self.assertEqual(payload["direction"], "UP")
+        self.assertEqual(payload["verdict_label"], "Genuine rise")
+        self.assertIn("real trading, real volume", payload["explainer"])
+        self.assertNotIn("%", payload["verdict_label"] + payload["explainer"])
         self.assertEqual(payload["score_out_of_12"], payload["total"])
         self.assertNotIn("confidence", payload)
         self.assertEqual(len(payload["criteria"]), 6)
@@ -72,6 +75,8 @@ class TestHttpApi(unittest.TestCase):
         payload = json.loads(body)
         self.assertLess(payload["percent_change_7d"], 0)
         self.assertEqual(payload["direction"], "DOWN")
+        self.assertTrue(payload["verdict_label"])
+        self.assertTrue(payload["explainer"])
         self.assertNotIn("confidence", payload)
 
     def test_check_bad_symbol_rejected(self):

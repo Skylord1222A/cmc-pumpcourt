@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from news import collect, google_news_url, headline_matches, parse_feed, rate_headlines
+from news import (_apply_move_guard, collect, google_news_url,
+                  headline_matches, parse_feed, rate_headlines)
 
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
 
@@ -100,6 +101,30 @@ class TestCollect(unittest.TestCase):
                          now=NOW, fetcher=fake_fetcher())
         self.assertEqual(len(result["headlines"]), 2)
 
+    def test_same_story_twice_with_suffix_and_two_urls_is_deduped(self):
+        xml = """<?xml version="1.0"?><rss version="2.0"><channel>
+<item><title>Why Is Lighter's Token Rising? The Answer Runs Through the CFTC - BeInCrypto</title>
+<link>https://example.com/a</link><pubDate>Tue, 01 Dec 2026 08:00:00 GMT</pubDate>
+<source>BeInCrypto</source></item>
+<item><title>Why Is Lighter's Token Rising? The Answer Runs Through the CFTC – BeInCrypto</title>
+<link>https://example.com/b</link><pubDate>Tue, 01 Dec 2026 08:00:00 GMT</pubDate>
+<source>BeInCrypto</source></item>
+</channel></rss>"""
+        result = collect("LIT", "Lighter", now=NOW, fetcher=fake_fetcher(xml))
+        self.assertEqual(len(result["headlines"]), 1)
+
+    def test_headline_age_is_stated(self):
+        xml = """<?xml version="1.0"?><rss version="2.0"><channel>
+<item><title>Lighter update today</title><link>https://example.com/t</link>
+<pubDate>Sun, 07 Dec 2026 10:00:00 GMT</pubDate><description>LIT</description></item>
+<item><title>Lighter update last week</title><link>https://example.com/w</link>
+<pubDate>Tue, 01 Dec 2026 08:00:00 GMT</pubDate><description>LIT</description></item>
+</channel></rss>"""
+        result = collect("LIT", "Lighter", now=NOW, fetcher=fake_fetcher(xml))
+        ages = {h["title"]: h["age_days"] for h in result["headlines"]}
+        self.assertEqual(ages["Lighter update today"], 0)
+        self.assertEqual(ages["Lighter update last week"], 6)
+
     def test_no_match_gives_the_exact_honest_note(self):
         result = collect("ZZZ", "Nothingcoin", now=NOW, fetcher=fake_fetcher())
         self.assertEqual(result["headlines"], [])
@@ -132,6 +157,20 @@ class TestCollect(unittest.TestCase):
 
 
 class TestRatings(unittest.TestCase):
+    def test_stale_rising_headline_is_neutral_for_a_fallen_token(self):
+        # The verified bug: 7-day-old 'rising' story rated UP while -28.57% 7d.
+        rating, reason = _apply_move_guard("UP", "token is rising", 7, -28.57)
+        self.assertEqual(rating, "NEUTRAL")
+        self.assertEqual(reason, "headline is 7 days old; token has since fallen 28%")
+
+    def test_fresh_headline_is_not_overridden(self):
+        self.assertEqual(_apply_move_guard("UP", "fresh", 1, -28.57), ("UP", "fresh"))
+
+    def test_stale_bearish_headline_on_a_risen_token_is_neutral(self):
+        rating, reason = _apply_move_guard("DOWN", "dump story", 5, 22.0)
+        self.assertEqual(rating, "NEUTRAL")
+        self.assertIn("risen 22%", reason)
+
     def test_no_key_means_unrated_not_invented(self):
         saved = os.environ.pop("GEMINI_API_KEY", None)
         try:

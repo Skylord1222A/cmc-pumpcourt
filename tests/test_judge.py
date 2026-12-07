@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from judge import CRITERIA, score_deterministic, verdict_for_total
+from judge import (CRITERIA, enforce_volatility_consistency,
+                   score_deterministic, verdict_for_total, volatility_band)
 
 
 def fresh_data(**overrides):
@@ -49,6 +50,34 @@ class TestVolumeSpikeGate(unittest.TestCase):
     def test_normal_volume_keeps_real(self):
         result = score_deterministic(fresh_data())  # volume change +24.6%
         self.assertEqual(result["verdict"], "REAL")
+
+
+class TestVolatilityAgreement(unittest.TestCase):
+    def test_782pct_move_scores_2_with_matching_reason(self):
+        result = score_deterministic(fresh_data(percent_change_24h=7.82))
+        crit = {c["name"]: c for c in result["criteria"]}["volatility_context"]
+        self.assertEqual(crit["score"], 2)
+        self.assertIn("2-15% range", crit["reason"])
+        self.assertNotIn("0/2", crit["reason"])
+
+    def test_band_boundaries(self):
+        self.assertEqual(volatility_band(7.82)[0], 2)
+        self.assertEqual(volatility_band(2.0)[0], 2)
+        self.assertEqual(volatility_band(15.0)[0], 2)
+        self.assertEqual(volatility_band(1.0)[0], 1)
+        self.assertEqual(volatility_band(20.0)[0], 1)
+        self.assertEqual(volatility_band(0.1)[0], 0)
+        self.assertEqual(volatility_band(40.0)[0], 0)
+
+    def test_gemini_contradiction_is_corrected(self):
+        scores = {name: 1 for name in CRITERIA}
+        scores["volatility_context"] = 0
+        reasons = {name: "placeholder" for name in CRITERIA}
+        reasons["volatility_context"] = "7.82% falls within the 2-15% range."
+        scores, reasons = enforce_volatility_consistency(scores, reasons, 7.82)
+        self.assertEqual(scores["volatility_context"], 2)
+        self.assertIn("2-15% range", reasons["volatility_context"])
+        self.assertIn("corrected", reasons["volatility_context"])
 
 
 class TestDeterministicScoring(unittest.TestCase):

@@ -35,9 +35,17 @@ form.addEventListener("submit", async (e) => {
   badge.className = "badge " + data.verdict.toLowerCase();
   const direction = data.direction ||
     (data.percent_change_7d > 0 ? "UP" : data.percent_change_7d < 0 ? "DOWN" : "FLAT");
+  const label = data.verdict_label || (data.verdict === "REAL"
+    ? (direction === "DOWN" ? "Genuine decline" : direction === "UP" ? "Genuine rise" : "Genuine move")
+    : data.verdict === "HYPE"
+      ? (direction === "DOWN" ? "Hype collapse" : direction === "UP" ? "Hype pump" : "Hype move")
+      : "Unclear — not enough evidence to call it");
   document.getElementById("verdict-line").textContent =
-    `${data.name} (${data.symbol}): ${data.verdict} move — direction ${direction} — ` +
+    `${data.name} (${data.symbol}): ${label} — ` +
     `${data.score_out_of_12 ?? data.total}/12 on the six criteria.`;
+  const explainer = document.getElementById("explainer");
+  explainer.textContent = data.explainer || "";
+  explainer.hidden = !data.explainer;
   const note = document.getElementById("note");
   if (data.note) { note.textContent = data.note; note.hidden = false; } else { note.hidden = true; }
 
@@ -94,7 +102,9 @@ async function loadNews(data) {
   status.textContent = "Loading real headlines…";
   try {
     const resp = await fetch(`/api/news?symbol=${encodeURIComponent(data.symbol)}` +
-      `&name=${encodeURIComponent(data.name)}`);
+      `&name=${encodeURIComponent(data.name)}` +
+      `&p24=${encodeURIComponent(data.percent_change_24h ?? "")}` +
+      `&p7=${encodeURIComponent(data.percent_change_7d ?? "")}`);
     const payload = await resp.json();
     if (!resp.ok || payload.error) throw new Error(payload.error || `News request failed (${resp.status})`);
     if (!payload.headlines.length) {
@@ -114,7 +124,10 @@ async function loadNews(data) {
       const date = h.published
         ? new Date(h.published).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
         : "";
-      meta.textContent = h.source + (date ? " · " + date : "");
+      const age = Number.isFinite(h.age_days)
+        ? (h.age_days === 0 ? "today" : h.age_days === 1 ? "1 day ago" : `${h.age_days} days ago`)
+        : "";
+      meta.textContent = h.source + (date ? " · " + date : "") + (age ? " · " + age : "");
       li.appendChild(a);
       li.appendChild(meta);
       if (h.rating) {

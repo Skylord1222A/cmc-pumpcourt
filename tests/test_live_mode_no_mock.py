@@ -81,7 +81,20 @@ class TestLiveModeNoMock(unittest.TestCase):
         status, js = self._get("/app.js")
         self.assertEqual(status, 200)
         self.assertNotIn("confidence", js)
-        self.assertIn("move — direction", js)
+        self.assertIn("Genuine decline", js)
+        self.assertIn("Hype pump", js)
+        self.assertIn("not enough evidence", js)
+
+    def test_live_check_never_returns_mock_data(self):
+        # CMC key is popped in setUpClass: live mode must error, not serve mock.
+        status, body = self._get("/api/check?symbol=BTC")
+        payload = json.loads(body)
+        self.assertEqual(status, 502)
+        self.assertIn("error", payload)
+        for field in ("price", "verdict", "criteria", "verdict_label"):
+            self.assertNotIn(field, payload)
+        for marker in ("97432.10", "1920000000000", "58.4"):
+            self.assertNotIn(marker, body)
 
     def test_news_hidden_in_mock_mode(self):
         status, body = self._get("/api/news?symbol=BTC&name=Bitcoin&mock=1")

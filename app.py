@@ -37,6 +37,27 @@ GEMINI_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", 
 LIVE_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "live_backtests.json")
 
 
+def verdict_label(verdict, direction):
+    """Plain-English verdict label: 'REAL' alone reads as praise for a dump."""
+    if verdict == "REAL":
+        return {"UP": "Genuine rise", "DOWN": "Genuine decline"}.get(direction, "Genuine move")
+    if verdict == "HYPE":
+        return {"UP": "Hype pump", "DOWN": "Hype collapse"}.get(direction, "Hype move")
+    return "Unclear — not enough evidence to call it"
+
+
+def verdict_explainer(verdict, direction):
+    if verdict == "REAL":
+        move = {"UP": "rise", "DOWN": "fall"}.get(direction, "move")
+        return (f"The {move} is real — real trading, real volume — not a fake pump. "
+                "This is not a buy signal.")
+    if verdict == "HYPE":
+        if direction == "DOWN":
+            return "The fall looks like hype, not real trading."
+        return "The rise looks fake — driven by hype, not real trading."
+    return "Mixed signals — the data does not support a clear call either way."
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=FRONTEND_DIR, **kwargs)
@@ -133,13 +154,20 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json({"error": "Symbol must be 1-10 alphanumeric characters (e.g. BTC)."}, status=400)
             return
         name = (params.get("name", [""])[0] or "").strip()[:100]
+        move = {}
+        for key in ("p24", "p7"):
+            try:
+                move_key = "percent_change_24h" if key == "p24" else "percent_change_7d"
+                move[move_key] = float(params.get(key, [""])[0])
+            except (TypeError, ValueError):
+                pass
         alt_names = fetch_symbol_names(symbol)  # same-ticker impostors, best effort
         collected = collect_news(symbol, name, alt_names=alt_names)
         if collected.get("error"):
             self._send_json({"error": collected["error"]}, status=502)
             return
         headlines = collected["headlines"]
-        ratings, rating_note = rate_headlines(headlines, symbol, name)
+        ratings, rating_note = rate_headlines(headlines, symbol, name, move=move)
         if ratings:
             for headline, rating in zip(headlines, ratings):
                 headline["rating"] = rating["rating"]
@@ -167,6 +195,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json({"error": str(exc)}, status=502)
             return
         result = judge(data, use_mock=judge_mock)
+        direction = ("UP" if data["percent_change_7d"] > 0
+                     else "DOWN" if data["percent_change_7d"] < 0 else "FLAT")
         self._send_json({
             "symbol": data["symbol"],
             "name": data["name"],
@@ -182,8 +212,9 @@ class Handler(SimpleHTTPRequestHandler):
             "source": data["source"],  # "cmc" or "mock"
             "verdict": result["verdict"],
             # direction is the 7d sign: a -28% week is "DOWN", never a bare REAL
-            "direction": ("UP" if data["percent_change_7d"] > 0
-                          else "DOWN" if data["percent_change_7d"] < 0 else "FLAT"),
+            "direction": direction,
+            "verdict_label": verdict_label(result["verdict"], direction),
+            "explainer": verdict_explainer(result["verdict"], direction),
             "score_out_of_12": result["total"],
             "total": result["total"],
             "max_total": result["max_total"],

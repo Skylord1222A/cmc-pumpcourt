@@ -61,6 +61,34 @@ def verdict_for_total(total):
     return "HYPE"
 
 
+def volatility_band(percent_change_24h):
+    """Rule for volatility_context, shared by both judges and by the
+    Gemini consistency check — the score and its reason cannot disagree."""
+    move = abs(float(percent_change_24h or 0.0))
+    if 2 <= move <= 15:
+        return 2, (f"24h move {move:.2f}% is within the 2-15% range — "
+                   "meaningful without being extreme.")
+    if 0.5 <= move < 2 or 15 < move <= 30:
+        return 1, (f"24h move {move:.2f}% is outside the 2-15% range — "
+                   "small or large, a weaker signal.")
+    return 0, f"24h move {move:.2f}% is flat or parabolic — not a normal move."
+
+
+def enforce_volatility_consistency(scores, reasons, percent_change_24h):
+    """Force the volatility score to match the data-based band.
+
+    Gemini has produced a 0/2 with a reason saying 'within the 2-15% range'.
+    Whether the disagreement comes from the score or the reason, the
+    score is corrected to the band the numbers define, and the reason is
+    replaced so the two always agree.
+    """
+    expected, expected_reason = volatility_band(percent_change_24h)
+    if scores["volatility_context"] != expected:
+        scores["volatility_context"] = expected
+        reasons["volatility_context"] = "Score corrected to match the data: " + expected_reason
+    return scores, reasons
+
+
 def finalize_verdict(scores, reasons, volume_change_24h):
     """Thresholds plus the volume-spike gate, applied to both judges.
 
@@ -158,21 +186,13 @@ def score_deterministic(data, as_of=None):
         reasons["scale_liquidity"] = f"Market cap ${mcap:,.0f} — small cap; moves are cheap to push."
 
     # 4. Volatility context
-    move = abs(p24)
-    if 2 <= move <= 15:
-        scores["volatility_context"] = 2
-        reasons["volatility_context"] = f"24h move {move:.2f}% is meaningful without being extreme."
-    elif 0.5 <= move < 2 or 15 < move <= 30:
-        scores["volatility_context"] = 1
-        reasons["volatility_context"] = f"24h move {move:.2f}% is small or large — weaker signal."
-    else:
-        scores["volatility_context"] = 0
-        reasons["volatility_context"] = f"24h move {move:.2f}% is flat or parabolic — not a normal move."
+    scores["volatility_context"], reasons["volatility_context"] = volatility_band(p24)
 
     # 5. Data freshness (against as_of: event date in a backtest, now live)
     scores["data_freshness"], reasons["data_freshness"] = _freshness_score(data.get("last_updated"), as_of=as_of)
 
     # 6. No-manipulation signals
+    move = abs(p24)
     if vol_chg < 200 and move < 30:
         scores["no_manipulation"] = 2
         reasons["no_manipulation"] = "No extreme volume spike or parabolic move detected."
@@ -212,10 +232,16 @@ def _gemini_prompt(data):
         f"Volume change 24h %: {data.get('volume_change_24h')}\n"
         f"Market cap USD: {data.get('market_cap')}\n"
         f"CMC last updated: {data.get('last_updated')}\n\n"
-        "Scoring guide: momentum — 24h and 7d agree = high. Volume — volume up with the move = high. "
-        "Scale — large market cap and real volume/market-cap ratio = high. Volatility — a 2-15% 24h move = high, "
-        "flat or parabolic = low. Freshness — recent quote = high. No-manipulation — extreme volume spike "
-        "or parabolic move = low."
+        "Scoring rules — your score MUST agree with your stated reason. "
+        "momentum_consistency: 2 if 24h and 7d agree and both are at least 1%; 1 if they agree but one leg is under 1%; 0 if they disagree. "
+        "volume_confirmation: 2 if volume change is at least +20%; 1 if 0 to +20%; 0 if volume fell. "
+        "scale_liquidity: 2 if market cap is at least $1B and 24h volume is at least 2% of market cap; 1 if market cap is at least $100M; else 0. "
+        "volatility_context: 2 if the 24h move is between 2% and 15% inclusive; 1 if 0.5-2% or 15-30%; 0 if under 0.5% or over 30%. "
+        "Never say a move is 'within range' and give it less than 2. "
+        "data_freshness: 2 if the quote is from the event day / very recent; 1 if a day or two old; 0 if stale or timestamped in the future. "
+        "no_manipulation: 2 if volume change is under +200% and the move is under 30%; 1 if volume change is under +500% and the move is under 50%; 0 otherwise. "
+        "If your reason quotes a number that falls inside a score-2 band, the score must be 2. "
+        "Every reason must quote a number from the data above."
     )
 
 
@@ -255,6 +281,7 @@ def judge_with_gemini(data, api_key=None):
         scores[name] = value
     reasons = {n: str(raw_reasons.get(n, "Gemini gave no reason for this criterion."))
                for n in CRITERIA}
+    enforce_volatility_consistency(scores, reasons, data.get("percent_change_24h"))
     total = sum(scores.values())
     verdict = finalize_verdict(scores, reasons, float(data.get("volume_change_24h") or 0.0))
     return {
