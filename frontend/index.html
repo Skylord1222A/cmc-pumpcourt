@@ -51,32 +51,45 @@
   </section>
 
   <section id="backtest">
-    <h2>Backtest — did the judge get it right?</h2>
-    <p class="sub">Same judge, same prompt, same six criteria, replayed over historical pump events. The judge saw only data up to the event date; the outcome is the price 7 days later. UNCLEAR is an abstention — never counted right or wrong.</p>
+    <h2 id="backtest-heading">Demo backtest — mock events, not real market history</h2>
+    <p class="sub" id="backtest-sub">Same judge, same prompt, same six criteria, replayed over historical pump events. The judge saw only data up to the event date; the outcome is the price 7 days later. UNCLEAR is an abstention — never counted right or wrong.</p>
     <p id="backtest-loading">Loading backtest…</p>
-    <div id="backtest-det" hidden>
-      <h3>Deterministic backtest (mock events)</h3>
-      <p id="det-summary"></p>
-      <table id="det-table">
-        <thead><tr><th>Date</th><th>Token</th><th>Verdict</th><th>Outcome (7d)</th><th>Result</th></tr></thead>
+
+    <div id="backtest-demo">
+      <div id="backtest-det" hidden>
+        <h3>Deterministic backtest (mock events)</h3>
+        <p id="det-summary"></p>
+        <table id="det-table">
+          <thead><tr><th>Date</th><th>Token</th><th>Verdict</th><th>Outcome (7d)</th><th>Result</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="det-limits" class="note"></p>
+      </div>
+      <div id="backtest-gem" hidden>
+        <h3>Gemini backtest (mock events)</h3>
+        <p id="gem-summary"></p>
+        <table id="gem-table">
+          <thead><tr><th>Date</th><th>Token</th><th>Verdict</th><th>Outcome (7d)</th><th>Result</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="gem-limits" class="note"></p>
+      </div>
+      <p id="backtest-gem-note" class="note" hidden></p>
+    </div>
+
+    <div id="backtest-live" hidden>
+      <h2>Live backtest evidence</h2>
+      <p id="live-summary"></p>
+      <table id="live-table" hidden>
+        <thead><tr><th>Date</th><th>Token</th><th>Verdict</th><th>Outcome (7d)</th><th>Result</th><th>Judge</th><th>Snapshot</th></tr></thead>
         <tbody></tbody>
       </table>
-      <p id="det-limits" class="note"></p>
+      <p id="live-note" class="note" hidden></p>
     </div>
-    <div id="backtest-gem" hidden>
-      <h3>Gemini backtest (mock events)</h3>
-      <p id="gem-summary"></p>
-      <table id="gem-table">
-        <thead><tr><th>Date</th><th>Token</th><th>Verdict</th><th>Outcome (7d)</th><th>Result</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <p id="gem-limits" class="note"></p>
-    </div>
-    <p id="backtest-gem-note" class="note" hidden></p>
   </section>
 
   <footer>
-    <p>Built for Build with CMC R2 — AI Agents and Automation track. Data: CoinMarketCap API. Judge: Gemini (gemini-3.5-flash-lite), off-chain. <strong>Not financial advice.</strong> Backtest events are mock demo data — small-n, not a real-market accuracy claim.</p>
+    <p>Built for Build with CMC R2 — AI Agents and Automation track. Data: CoinMarketCap API. Judge: Gemini (gemini-3.5-flash-lite), off-chain. <strong>Not financial advice.</strong> Backtest events are labelled by source; demo fixtures are not real market history.</p>
   </footer>
 </main>
 <script src="app.js"></script>

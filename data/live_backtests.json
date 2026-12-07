@@ -1,0 +1,16 @@
+[
+  {
+    "symbol": "BTC",
+    "event_date": "2026-11-20",
+    "verdict": "REAL",
+    "total": 11,
+    "confidence": 0.92,
+    "judge": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "held",
+    "outcome_7d_pct": -2.276,
+    "correct": true,
+    "snapshot_last_updated": "2026-11-20T00:00:00.000Z",
+    "source": "cmc"
+  }
+]

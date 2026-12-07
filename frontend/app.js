@@ -90,37 +90,111 @@ function renderBacktest(result, summaryId, tableId, limitsId, sectionId) {
   document.getElementById(sectionId).hidden = false;
 }
 
+const LIVE_REGIME_ERROR = "Live regime unavailable — tick mock data to see demo regime";
+
+let regimeSeq = 0;
+
 async function loadRegime() {
+  const seq = ++regimeSeq;
   const line = document.getElementById("regime-line");
+  const mock = mockBox.checked;
+  line.textContent = "Loading…";
   try {
-    const resp = await fetch("/api/regime?mock=1");
+    const resp = await fetch("/api/regime" + (mock ? "?mock=1" : ""));
     const data = await resp.json();
+    if (seq !== regimeSeq) return;
+    if (!resp.ok || data.error) {
+      line.textContent = mock ? "Regime data unavailable." : LIVE_REGIME_ERROR;
+      return;
+    }
     line.textContent = data.source === "mock"
       ? `Mock regime data — BTC dominance ${data.btc_dominance}%, total market cap ${fmtUsd(data.total_market_cap_usd)}, Fear & Greed ${data.fear_and_greed} (${data.fear_and_greed_label}).`
       : `BTC dominance ${data.btc_dominance}%, total market cap ${fmtUsd(data.total_market_cap_usd)}, Fear & Greed ${data.fear_and_greed} (${data.fear_and_greed_label}).`;
   } catch (err) {
-    line.textContent = "Regime data unavailable.";
+    if (seq !== regimeSeq) return;
+    line.textContent = mock ? "Regime data unavailable." : LIVE_REGIME_ERROR;
   }
 }
 
+function renderLiveBacktest(data) {
+  const events = data.live || [];
+  const summary = document.getElementById("live-summary");
+  const table = document.getElementById("live-table");
+  const note = document.getElementById("live-note");
+  const tbody = table.querySelector("tbody");
+  tbody.innerHTML = "";
+  if (!events.length) {
+    summary.textContent = "";
+    table.hidden = true;
+    note.hidden = false;
+    note.textContent = data.live_note ||
+      "No live backtest events yet — run python3 scripts/run_backtest.py --live <SYMBOL> --date <YYYY-MM-DD>.";
+    return;
+  }
+  const judges = [...new Set(events.map((e) => e.judge))].join(", ");
+  summary.textContent = `n=${events.length} live CMC historical event(s) — judge: ${judges}. ` +
+    "Real market data from CoinMarketCap; small-n evidence, not a proof.";
+  note.hidden = true;
+  for (const e of events) {
+    const tr = document.createElement("tr");
+    const mark = e.correct === true ? "correct" : (e.correct === false ? "wrong" : "abstain");
+    const pct = `${e.outcome_7d_pct >= 0 ? "+" : ""}${Number(e.outcome_7d_pct).toFixed(1)}%`;
+    tr.innerHTML = `<td>${e.event_date}</td><td>${e.symbol}</td><td>${e.verdict} ${e.total}/12</td>` +
+      `<td>${e.outcome} (${pct})</td><td>${mark}</td><td>${e.judge}</td><td>${e.snapshot_last_updated}</td>`;
+    tbody.appendChild(tr);
+  }
+  table.hidden = false;
+}
+
+let backtestSeq = 0;
+
 async function loadBacktest() {
+  const seq = ++backtestSeq;
   const loading = document.getElementById("backtest-loading");
+  const heading = document.getElementById("backtest-heading");
+  const sub = document.getElementById("backtest-sub");
+  const demo = document.getElementById("backtest-demo");
+  const live = document.getElementById("backtest-live");
+  const mock = mockBox.checked;
+  loading.hidden = false;
+  loading.textContent = "Loading backtest…";
+  demo.hidden = true;
+  live.hidden = true;
   try {
-    const resp = await fetch("/api/backtest");
+    const resp = await fetch("/api/backtest" + (mock ? "" : "?mode=live"));
     const data = await resp.json();
+    if (seq !== backtestSeq) return;
     loading.hidden = true;
-    renderBacktest(data.deterministic, "det-summary", "det-table", "det-limits", "backtest-det");
-    if (data.gemini) {
-      renderBacktest(data.gemini, "gem-summary", "gem-table", "gem-limits", "backtest-gem");
-    } else if (data.gemini_note) {
-      const note = document.getElementById("backtest-gem-note");
-      note.textContent = data.gemini_note;
-      note.hidden = false;
+    if (mock) {
+      heading.hidden = false;
+      heading.textContent = "Demo backtest — mock events, not real market history";
+      sub.hidden = false;
+      demo.hidden = false;
+      renderBacktest(data.deterministic, "det-summary", "det-table", "det-limits", "backtest-det");
+      if (data.gemini) {
+        renderBacktest(data.gemini, "gem-summary", "gem-table", "gem-limits", "backtest-gem");
+      } else if (data.gemini_note) {
+        const note = document.getElementById("backtest-gem-note");
+        note.textContent = data.gemini_note;
+        note.hidden = false;
+      }
+    } else {
+      heading.hidden = true;
+      sub.hidden = true;
+      live.hidden = false;
+      renderLiveBacktest(data);
     }
   } catch (err) {
+    if (seq !== backtestSeq) return;
+    loading.hidden = false;
     loading.textContent = "Backtest unavailable.";
   }
 }
+
+mockBox.addEventListener("change", () => {
+  loadRegime();
+  loadBacktest();
+});
 
 loadRegime();
 loadBacktest();

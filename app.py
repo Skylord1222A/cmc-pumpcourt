@@ -24,12 +24,14 @@ import os
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from backtest import load_gemini_cache, run_deterministic_backtest
+from backtest import (load_gemini_cache, load_live_backtests,
+                      run_deterministic_backtest)
 from cmc import CMCError, EVIDENCE_LOG, fetch_quote, fetch_regime, mock_quote
 from judge import judge
 
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
 GEMINI_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "backtest_gemini.json")
+LIVE_CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "live_backtests.json")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -60,6 +62,17 @@ class Handler(SimpleHTTPRequestHandler):
             self._handle_check(parsed)
             return
         if parsed.path == "/api/backtest":
+            mode = urllib.parse.parse_qs(parsed.query).get("mode", ["all"])[0]
+            live = load_live_backtests(LIVE_CACHE)
+            if mode == "live":
+                # Live mode: only real --live runs, never the mock tables.
+                self._send_json({
+                    "live": live or [],
+                    "live_note": None if live else (
+                        "No live backtest events yet — run "
+                        "python3 scripts/run_backtest.py --live <SYMBOL> --date <YYYY-MM-DD>."),
+                })
+                return
             gemini = load_gemini_cache(GEMINI_CACHE)
             self._send_json({
                 "deterministic": run_deterministic_backtest(),
@@ -68,6 +81,7 @@ class Handler(SimpleHTTPRequestHandler):
                                 "`python3 scripts/run_backtest.py --gemini` with "
                                 "GEMINI_API_KEY set. No Gemini result is claimed until then.")
                 if gemini is None else None,
+                "live": live,
             })
             return
         if parsed.path == "/api/regime":
@@ -82,17 +96,24 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _handle_regime(self, parsed):
         params = urllib.parse.parse_qs(parsed.query)
-        if params.get("mock", ["0"])[0] == "1" or not os.environ.get("CMC_API_KEY"):
+        if params.get("mock", ["0"])[0] == "1":
             self._send_json({
                 "btc_dominance": 58.4, "total_market_cap_usd": 3_400_000_000_000.0,
                 "fear_and_greed": 62, "fear_and_greed_label": "Greed",
                 "source": "mock",
             })
             return
+        # Live mode: never fall back to mock numbers.
+        if not os.environ.get("CMC_API_KEY"):
+            self._send_json({"error": "Live regime unavailable — tick mock data to see "
+                                      "demo regime (CMC_API_KEY is not set on the server)."},
+                            status=503)
+            return
         try:
             self._send_json(fetch_regime())
         except CMCError as exc:
-            self._send_json({"error": str(exc)}, status=502)
+            self._send_json({"error": f"Live regime unavailable — tick mock data to see demo "
+                                      f"regime ({exc})"}, status=502)
 
     def _handle_check(self, parsed):
         params = urllib.parse.parse_qs(parsed.query)

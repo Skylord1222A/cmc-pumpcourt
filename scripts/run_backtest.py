@@ -22,11 +22,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from backtest import (GEMINI_BACKTEST_N, MOCK_EVENTS, accuracy_table,
                       build_event_from_history, is_correct, outcome_label,
-                      run_deterministic_backtest, run_gemini_backtest)
+                      run_deterministic_backtest, run_gemini_backtest,
+                      save_live_backtest)
 from cmc import fetch_historical
 from judge import judge
 
 CACHE_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "backtest_gemini.json")
+LIVE_CACHE_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "live_backtests.json")
 
 
 def _print_result(result, title):
@@ -73,6 +75,21 @@ def main():
               f"correct={is_correct(result['verdict'], outcome)}")
         print(f"Evidence: {snapshot['source']} data, last updated {snapshot['last_updated']}. "
               "No future data was used — the snapshot uses points on/before the event date only.")
+        save_live_backtest(LIVE_CACHE_PATH, {
+            "symbol": symbol,
+            "event_date": args.date,
+            "verdict": result["verdict"],
+            "total": result["total"],
+            "confidence": result["confidence"],
+            "judge": result["judge"],
+            "model": result.get("model"),
+            "outcome": outcome,
+            "outcome_7d_pct": round(outcome_pct, 3),
+            "correct": is_correct(result["verdict"], outcome),
+            "snapshot_last_updated": snapshot["last_updated"],
+            "source": "cmc",
+        })
+        print(f"Saved live evidence to {LIVE_CACHE_PATH}")
         return 0
 
     det = run_deterministic_backtest()

@@ -148,7 +148,8 @@ def _get(path, api_key=None):
     status = payload.get("status", {}) if isinstance(payload, dict) else {}
     _log_evidence(path, status_code, status.get("credit_count"),
                   json.dumps(payload)[:300])
-    if status.get("error_code") not in (None, 0):
+    # CMC sometimes returns error_code as the string "0" (e.g. fear-and-greed).
+    if status.get("error_code") not in (None, 0, "0"):
         raise CMCError(f"CMC API error: {status.get('error_message', 'unknown error')}")
     return payload
 

@@ -343,3 +343,26 @@ def load_gemini_cache(cache_path):
         with open(cache_path) as fh:
             return json.load(fh)
     return None
+
+
+def load_live_backtests(cache_path):
+    """Live --live run results saved by scripts/run_backtest.py. None if absent."""
+    if cache_path and os.path.exists(cache_path):
+        with open(cache_path) as fh:
+            data = json.load(fh)
+        return data if isinstance(data, list) else None
+    return None
+
+
+def save_live_backtest(cache_path, entry):
+    """Upsert one live run (keyed by symbol + event_date) and return the list."""
+    events = load_live_backtests(cache_path) or []
+    events = [e for e in events
+              if not (e.get("symbol") == entry["symbol"]
+                      and e.get("event_date") == entry["event_date"])]
+    events.append(entry)
+    events.sort(key=lambda e: e["event_date"])
+    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+    with open(cache_path, "w") as fh:
+        json.dump(events, fh, indent=2)
+    return events
