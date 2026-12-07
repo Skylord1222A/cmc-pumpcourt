@@ -1,3 +1,13 @@
+---
+title: PumpCourt
+emoji: ⚖️
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # PumpCourt — The verdict that proves itself
 
 **Build with CMC R2 — AI Agents and Automation track** · DoraHacks · individual submission
