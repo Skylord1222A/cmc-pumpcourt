@@ -29,11 +29,13 @@
       `python3 scripts/run_backtest.py --gemini` with `GEMINI_API_KEY` set.
       It caches n=10 results to `data/backtest_gemini.json`, which the app
       then shows. If you do not run it, the app honestly says it was not run.
-- [ ] **One live historical event (recommended)** — run
-      `python3 scripts/run_backtest.py --live BTC --date 2026-11-20`
-      (any date 7+ days ago) with `CMC_API_KEY` set, and quote that real
-      result in the submission — it is the only real-market evidence in the
-      repo until more live events are run.
+- [ ] **Live backtest evidence** — the repo already ships 13 real,
+      CMC-backed live events in `data/live_backtests.json` (BTC, ETH, SOL,
+      SHIB, PEPE, LINK, AVAX, DOGE, UNI, XRP, HIPPO, SUNDOG, MEME), shown in
+      the app's "Live backtest evidence" section. Optionally add another
+      with `python3 scripts/run_backtest.py --live <SYMBOL> --date <YYYY-MM-DD>`
+      (7+ days ago) and `CMC_API_KEY` set, and quote the aggregate in the
+      submission.
 - [ ] **Hugging Face Space (free, Docker)** — deploy the live app so judges
       can use it without running it locally: follow [HF_SPACES.md](HF_SPACES.md)
       (free account → New Space, SDK Docker, Blank template; push this repo
